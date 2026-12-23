@@ -1,6 +1,6 @@
 /* 跑酷工作坊：資料在 Supabase（ws_workshops、ws_signups），登入後才讀得到。這份程式不含任何學員資料。 */
 {
-const SB_URL='https://xzjgaghdhgcumsxgnvuk.supabase.co',SB_KEY='sb_publishable_LLErKKVrhM_UwKO_dFnZqw_T5KdrgdG',VER='1.1',FORM='https://forms.gle/AdueV6Y39nncjjMU7';
+const SB_URL='https://xzjgaghdhgcumsxgnvuk.supabase.co',SB_KEY='sb_publishable_LLErKKVrhM_UwKO_dFnZqw_T5KdrgdG',VER='1.2',FORM='https://forms.gle/AdueV6Y39nncjjMU7';
 const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6),clone=o=>JSON.parse(JSON.stringify(o));
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 let sb,W=[],G=[],link=null,cur=null,tab=0,loaded=false,stale=false,logView='s',shoot=false,q='',chan;const open=new Set();
@@ -139,7 +139,7 @@ function send(since) {
     console.log(res.getContentText());
   }
 }`;
-function settings(){const d=$('dlg');d.innerHTML=`<h2>報名表單連線</h2><p>${link?.last_seen?`已連線。最近一次同步：${new Date(link.last_seen).toLocaleString('zh-TW',{dateStyle:'short',timeStyle:'short'})}，共 ${E(link.last_count)} 筆。`:link?'金鑰已建立，還沒收到表單的資料。':'還沒連線。這一步要用電腦做。'}</p><button class="main" id="mk">${link?'重新產生程式（舊的會失效）':'產生連線程式'}</button><div id="how"></div><h2>帳號</h2><p class="soft">版本 ${VER}</p><div class="row"><button id="out">登出</button><button id="cls">關閉</button></div>`;
+function settings(){const d=$('dlg');d.innerHTML=`<h2>報名表單連線</h2><p>${link?.last_seen?`已連線。最近一次同步：${new Date(link.last_seen).toLocaleString('zh-TW',{dateStyle:'short',timeStyle:'short'})}，共 ${E(link.last_count)} 筆。`:link?'金鑰已建立，還沒收到表單的資料。':'還沒連線。這一步要用電腦做。'}</p><button class="main" id="mk">${link?.last_seen?'換一把金鑰（舊的會失效）':'產生連線程式'}</button><div id="how"></div><h2>帳號</h2><p class="soft">版本 ${VER}</p><div class="row"><button id="out">登出</button><button id="cls">關閉</button></div>`;
  $('cls').onclick=()=>d.close();$('out').onclick=async()=>{if(Q.length){toast('還有資料沒送出，先連上網路');d.close();return}await sb.auth.signOut();location.reload()};
  $('mk').onclick=async()=>{const t=[...crypto.getRandomValues(new Uint8Array(32))].map(b=>b.toString(16).padStart(2,'0')).join(''),h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
   const r=await sb.from('ws_links').upsert({token_hash:h,created_at:new Date().toISOString(),last_seen:null,last_count:null},{onConflict:'user_id'}).select('created_at,last_seen,last_count').single();if(r.error){toast('建立失敗，請再試一次');return}link=r.data;
