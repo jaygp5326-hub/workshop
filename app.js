@@ -1,6 +1,6 @@
 /* 跑酷工作坊：資料在 Supabase（ws_workshops、ws_signups），登入後才讀得到。這份程式不含任何學員資料。 */
 {
-const SB_URL='https://xzjgaghdhgcumsxgnvuk.supabase.co',SB_KEY='sb_publishable_LLErKKVrhM_UwKO_dFnZqw_T5KdrgdG',VER='1.0',FORM='https://forms.gle/AdueV6Y39nncjjMU7';
+const SB_URL='https://xzjgaghdhgcumsxgnvuk.supabase.co',SB_KEY='sb_publishable_LLErKKVrhM_UwKO_dFnZqw_T5KdrgdG',VER='1.1',FORM='https://forms.gle/AdueV6Y39nncjjMU7';
 const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6),clone=o=>JSON.parse(JSON.stringify(o));
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 let sb,W=[],G=[],link=null,cur=null,tab=0,loaded=false,stale=false,logView='s',shoot=false,q='',chan;const open=new Set();
@@ -45,7 +45,7 @@ function person(s,x){const a=amt(s,x),bad=s.health&&!/^(良好|無|沒有)[。�
  return `<article class="per" data-s="${E(s.id)}"><div class="r"><button class="nm" data-a="open" aria-expanded="${o}"><b>${E(s.name)}</b><span>${s.is_student==null?'身分未確認':s.is_student?'學生':'社會人士'}${a!=null?' '+money(a):''}${s.first_time?'，第一次':''}</span></button>
  <button class="tg" data-a="att" aria-pressed="${s.attended}">到</button><button class="tg" data-a="pay" aria-pressed="${s.paid}">付</button></div>
  ${bad?`<p class="al">健康：${E(s.health)}</p>`:''}${s.question?`<p class="soft">想問：${E(s.question)}</p>`:''}
- ${s.is_student==null&&s.amount==null?'<div class="seg"><button data-a="stu">學生</button><button data-a="adu">社會人士</button></div>':''}
+ ${s.is_student==null&&s.amount==null?`<div class="seg"><button data-a="stu">學生 ${money(x.fee_student)}</button><button data-a="adu">社會人士 ${money(x.fee)}</button></div>`:''}
  ${s.paid?`<div class="seg">${['現金','轉帳','LINE Pay'].map(m=>`<button class="tg" data-a="m" data-v="${m}" aria-pressed="${s.pay_method==m}">${m}</button>`).join('')}</div>`:''}
  ${o?`<div class="more"><label>姓名<input data-g="name" value="${E(s.name)}"></label><label>金額（空白＝照身分）<input data-g="amount" inputmode="numeric" value="${E(s.amount??'')}"></label>
  <label>身分<select data-g="is_student"><option value="">未確認</option><option value="1"${s.is_student===true?' selected':''}>學生</option><option value="0"${s.is_student===false?' selected':''}>社會人士</option></select></label>
@@ -59,13 +59,11 @@ function posts(x){const m=+(x.date||today()).slice(5,7),wx=m>=6&&m<=9?'夏天天
  ['七天前',`下週就是跑酷工作坊囉～\n本期工作坊主題是 — ${x.topic||'（待填）'}${lv}\n\n有興趣的朋友\n歡迎一起來變強\n\n${info}報名連結：\n${FORM}`],
  ['三天前',`3天後就是工作坊囉\n請有報名的朋友們\n要注意以下事項\n\n1. ${wx}\n2. 課程於整點開始，請儘量不要遲到\n3. 如遇下雨，我會提前公佈是否${x.rain?'轉雨備場或':''}延期\n4. 請穿著運動服裝、運動鞋\n\n🔹時間：${dstr(x.date)||'（待填）'}${x.time}\n🔹${place(x)}${x.rain?'\n🔹雨備場：'+x.rain:''}\n🔹還有名額，報名連結\n${FORM}`]]}
 function vPlan(){const x=w(),n='<button class="main" data-a="neww">開新場次</button>';if(!x)return n;const f=(k,t,y='text',c='')=>`<label class="${c}">${t}<input data-w="${k}" type="${y}" value="${E(x[k])}"></label>`,num=(k,t)=>`<label>${t}<input data-w="${k}" inputmode="numeric" value="${E(x[k])}"></label>`,miss=[['topic','主題'],['date','日期'],['place','地點']].filter(([k])=>!x[k]).map(a=>a[1]);
- const old=W.filter(z=>z.id!=cur&&z.outline);
  return `<div class="row" style="margin:0 0 20px">${n}<button data-a="delw">刪除這場</button></div>
- <div class="grid">${f('topic','主題')}<label>班別<select data-w="level">${['混合','初階','進階'].map(l=>`<option${l==x.level?' selected':''}>${l}</option>`).join('')}</select></label>${f('date','日期','date')}${f('time','時間')}${f('place','地點')}${f('map_url','地圖連結','url')}${num('fee','社會人士')}${num('fee_student','學生')}${num('cap','人數上限')}<label>狀態<select data-w="status">${[['planned','準備中'],['done','已結束'],['cancelled','已取消']].map(([v,t])=>`<option value="${v}"${v==x.status?' selected':''}>${t}</option>`).join('')}</select></label>${f('rain','雨備場（沒有就留白）','text','f')}</div>
+ <div class="grid">${f('topic','主題')}${f('date','日期','date')}${f('time','時間')}${f('place','地點')}${f('map_url','地圖連結','url')}${num('cap','人數上限')}<label>狀態<select data-w="status">${[['planned','準備中'],['done','已結束'],['cancelled','已取消']].map(([v,t])=>`<option value="${v}"${v==x.status?' selected':''}>${t}</option>`).join('')}</select></label>${f('rain','雨備場（沒有就留白）','text','f')}</div><p>費用：社會人士 ${money(x.fee)}，學生 ${money(x.fee_student)}</p>
  <h2>課綱</h2><textarea data-w="outline" rows="8" aria-label="課綱" placeholder="熱身、動作 1、動作 2……">${E(x.outline)}</textarea>
- ${old.length?`<label style="margin-top:10px">加入以前的課綱<select id="oldo"><option value="">選一場，內容會接在下面</option>${old.map(z=>`<option value="${E(z.id)}">${E(wname(z))}</option>`).join('')}</select></label>`:''}
- <h2>公告</h2><label>這期重點（會放進第一則）<textarea data-w="intro" rows="3">${E(x.intro)}</textarea></label>
- <p class="soft">日期、地點、天氣提醒會照上面的資料換。@All 要在 LINE 裡自己選。${miss.length?`<b>還缺：${miss.join('、')}</b>`:''}</p>
+ <h2>公告</h2><label>影片文案<textarea data-w="intro" rows="3">${E(x.intro)}</textarea></label>
+ ${miss.length?`<p><b>還缺：${miss.join('、')}</b></p>`:''}
  <div id="posts">${postHTML(x)}</div>
  <h2>課後檢討</h2><textarea data-w="review" rows="3" aria-label="課後檢討" placeholder="下次要留的一件事、要改的一件事">${E(x.review)}</textarea>
  <label style="margin-top:10px">備註<textarea data-w="note" rows="2">${E(x.note)}</textarea></label>`}
@@ -156,7 +154,6 @@ document.addEventListener('input',e=>{const t=e.target,x=w();if(t.id=='q'){q=t.v
  if(k=='done'){s.done=t.checked;saveV();render(2);return}
  s[k]=k=='sec'?Math.min(60,Math.max(0,parseFloat(t.value)||0)):['frame','angle','src'].includes(k)?+t.value:t.value;h.querySelector('.pic').innerHTML=sketch(s,x);$('strip').innerHTML=strip();$('vsum').textContent=vsum();saveV()});
 document.addEventListener('change',async e=>{const t=e.target,x=w();
- if(t.id=='oldo'&&t.value){const o=W.find(z=>z.id==t.value);patch('ws_workshops',cur,{outline:(x.outline?x.outline.trimEnd()+'\n\n':'')+o.outline});t.blur();render(1);return}
  if(t.dataset.w){if(t.dataset.w=='date'){W.sort((a,b)=>(b.date||'9999')<(a.date||'9999')?-1:1);clearTimeout(ft);await flush();const r=await sb.rpc('ws_assign');if(r.data)await load()}later();return}
  const g=t.dataset.g,s=G.find(z=>z.id==t.closest('[data-s]')?.dataset.s);if(!g||!s)return;let v=t.value.trim();if(g=='name'&&!v){render(0);return}
  if(g=='amount'){v=v.replace(/\D/g,'').slice(0,6);v=v===''?null:+v}if(g=='is_student')v=v===''?null:v=='1';if(g=='workshop_id')v=v||null;patch('ws_signups',s.id,{[g]:v});later()});
@@ -168,7 +165,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  if(a=='rm'){P({hidden:true});toast(`已移除 ${s.name}`,'復原',()=>P({hidden:false}))}
  if(a=='reload'){say('更新中…');await sb.rpc('ws_assign');await load();if(!Q.length)say('已更新')}
  if(a=='addp'){const d=$('dlg');d.innerHTML=`<form method="dialog"><h2>手動加人</h2><label>姓名<input id="an" required autocomplete="off"></label><label style="margin-top:10px">身分<select id="as"><option value="0">社會人士</option><option value="1">學生</option></select></label><div class="row"><button class="main" id="ay">加入</button><button type="button" id="ac">取消</button></div></form>`;$('ac').onclick=()=>d.close();d.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const n=$('an').value.trim();if(!n)return;const r=await sb.from('ws_signups').insert({workshop_id:cur,name:n.slice(0,80),is_student:$('as').value=='1'}).select().single();if(r.error)toast('沒有加成功，請確認網路');d.close()};d.showModal()}
- if(a=='neww'){const l=W.find(z=>z.status!='cancelled')||{},r=await sb.from('ws_workshops').insert({topic:'',time:l.time||'',cap:12,fee:l.fee||700,fee_student:l.fee_student||500}).select().single();if(r.error){toast('沒有建立成功，請確認網路');return}W.unshift(r.data);cur=r.data.id;render();secs()[1].scrollTop=0;secs()[1].querySelector('[data-w=topic]').focus()}
+ if(a=='neww'){const l=W.find(z=>z.status!='cancelled'&&z.date)||{},r=await sb.from('ws_workshops').insert({topic:'',time:l.time||'',cap:12,fee:700,fee_student:500}).select().single();if(r.error){toast('沒有建立成功，請確認網路');return}W.unshift(r.data);cur=r.data.id;render();secs()[1].scrollTop=0;secs()[1].querySelector('[data-w=topic]').focus()}
  if(a=='delw'){if(people(cur).length){toast('這場有報名資料，不能刪。可以把狀態改成已取消');return}const o=x;const r=await sb.from('ws_workshops').delete().eq('id',o.id);if(r.error){toast('刪除失敗');return}Q=Q.filter(z=>z.id!=o.id);store.set('ws-queue',Q);W=W.filter(z=>z.id!=o.id);cur=null;await load();toast('已刪除這場','復原',async()=>{await sb.from('ws_workshops').insert(o);cur=o.id;load()})}
  if(a=='cp')copy(posts(x)[+v][1],b);
  if(a=='newv'){x.video=fresh();saveV();render(2)}
